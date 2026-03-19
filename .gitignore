@@ -1,0 +1,52 @@
+# Binaries
+/bin/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Dependencies
+/node_modules/
+/vendor/
+
+# Build
+/build/
+/out/
+*.o
+*.a
+
+# Go
+/tmp/
+*.test
+*.out
+go.sum
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Database
+*.db
+*.sqlite
+
+# Replays (generated)
+/replays/
+
+# Logs
+*.log
