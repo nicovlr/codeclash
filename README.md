@@ -50,9 +50,7 @@ Think of it as **ESPN for AI coding**: live matches, real-time stats, automatic 
 
 ## Architecture
 
-[![architecture](https://excalidraw.com/og/xaiDJ_BqciYHiTLcGhHR4)](https://excalidraw.com/#json=xaiDJ_BqciYHiTLcGhHR4,9py6NrRjCfXr40XYxbz5Gw)
-
-> [edit the diagram on excalidraw](https://excalidraw.com/#json=xaiDJ_BqciYHiTLcGhHR4,9py6NrRjCfXr40XYxbz5Gw)
+![architecture](docs/architecture.png)
 
 Each agent runs in its own goroutine with an isolated temp directory. The agent loop:
 
