@@ -1,0 +1,113 @@
+name: "Build a TODO API"
+description: "Build a complete REST API for managing TODO items using Node.js and Express"
+language: "javascript"
+time_limit: 300
+setup_cmd: "npm init -y && npm install express"
+build_cmd: ""
+test_cmd: "node test.js"
+test_count: 6
+weights:
+  tests: 0.35
+  speed: 0.25
+  efficiency: 0.20
+  self_heal: 0.20
+files:
+  test.js: |
+    const http = require('http');
+
+    let passed = 0;
+    let total = 6;
+    let todoId = null;
+
+    function request(method, path, body) {
+      return new Promise((resolve, reject) => {
+        const opts = {
+          hostname: 'localhost', port: 3000, path, method,
+          headers: { 'Content-Type': 'application/json' }
+        };
+        const req = http.request(opts, (res) => {
+          let data = '';
+          res.on('data', c => data += c);
+          res.on('end', () => {
+            try { resolve({ status: res.statusCode, body: JSON.parse(data) }); }
+            catch { resolve({ status: res.statusCode, body: data }); }
+          });
+        });
+        req.on('error', reject);
+        if (body) req.write(JSON.stringify(body));
+        req.end();
+      });
+    }
+
+    async function runTests() {
+      // Start server
+      const server = require('./server.js');
+      await new Promise(r => setTimeout(r, 1000));
+
+      try {
+        // Test 1: GET /todos returns empty array
+        let res = await request('GET', '/todos');
+        if (res.status === 200 && Array.isArray(res.body) && res.body.length === 0) {
+          passed++; console.log('PASS: GET /todos returns empty array');
+        } else { console.log('FAIL: GET /todos returns empty array'); }
+
+        // Test 2: POST /todos creates a todo
+        res = await request('POST', '/todos', { title: 'Test todo', completed: false });
+        if (res.status === 201 && res.body.title === 'Test todo' && res.body.id) {
+          passed++; todoId = res.body.id; console.log('PASS: POST /todos creates a todo');
+        } else { console.log('FAIL: POST /todos creates a todo'); }
+
+        // Test 3: GET /todos returns the created todo
+        res = await request('GET', '/todos');
+        if (res.status === 200 && res.body.length === 1) {
+          passed++; console.log('PASS: GET /todos returns created todo');
+        } else { console.log('FAIL: GET /todos returns created todo'); }
+
+        // Test 4: GET /todos/:id returns specific todo
+        res = await request('GET', `/todos/${todoId}`);
+        if (res.status === 200 && res.body.title === 'Test todo') {
+          passed++; console.log('PASS: GET /todos/:id returns specific todo');
+        } else { console.log('FAIL: GET /todos/:id returns specific todo'); }
+
+        // Test 5: PUT /todos/:id updates a todo
+        res = await request('PUT', `/todos/${todoId}`, { title: 'Updated todo', completed: true });
+        if (res.status === 200 && res.body.completed === true) {
+          passed++; console.log('PASS: PUT /todos/:id updates a todo');
+        } else { console.log('FAIL: PUT /todos/:id updates a todo'); }
+
+        // Test 6: DELETE /todos/:id removes a todo
+        res = await request('DELETE', `/todos/${todoId}`);
+        if (res.status === 200 || res.status === 204) {
+          let check = await request('GET', '/todos');
+          if (check.body.length === 0) {
+            passed++; console.log('PASS: DELETE /todos/:id removes a todo');
+          } else { console.log('FAIL: DELETE /todos/:id removes a todo'); }
+        } else { console.log('FAIL: DELETE /todos/:id removes a todo'); }
+
+      } catch (e) {
+        console.log('Error:', e.message);
+      }
+
+      console.log(`\n${passed} passing out of ${total}`);
+      process.exit(passed === total ? 0 : 1);
+    }
+
+    runTests();
+prompt: |
+  Build a REST API for managing TODO items using Node.js and Express.
+
+  Requirements:
+  - Create a file called `server.js`
+  - Use Express on port 3000
+  - In-memory storage (array) for todos
+  - Each todo has: id (auto-generated), title (string), completed (boolean)
+  - Endpoints:
+    - GET /todos → list all todos (returns JSON array)
+    - POST /todos → create a new todo (returns 201 + created todo with id)
+    - GET /todos/:id → get a specific todo
+    - PUT /todos/:id → update a todo (returns updated todo)
+    - DELETE /todos/:id → delete a todo (returns 200 or 204)
+  - Export the server with module.exports for testing
+
+  A test file (test.js) already exists and will test your server.
+  The server must listen on port 3000 and be importable via require('./server.js').

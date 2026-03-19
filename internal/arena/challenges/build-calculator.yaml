@@ -1,0 +1,65 @@
+name: "Build a Calculator"
+description: "Build a command-line calculator in Python"
+language: "python"
+time_limit: 180
+setup_cmd: ""
+build_cmd: ""
+test_cmd: "python3 test_calc.py"
+test_count: 5
+weights:
+  tests: 0.35
+  speed: 0.25
+  efficiency: 0.20
+  self_heal: 0.20
+files:
+  test_calc.py: |
+    import sys
+    sys.path.insert(0, '.')
+    from calculator import Calculator
+
+    passed = 0
+    total = 5
+
+    c = Calculator()
+
+    # Test 1: Addition
+    if c.add(2, 3) == 5:
+        passed += 1; print("PASS: addition")
+    else: print("FAIL: addition")
+
+    # Test 2: Subtraction
+    if c.subtract(10, 4) == 6:
+        passed += 1; print("PASS: subtraction")
+    else: print("FAIL: subtraction")
+
+    # Test 3: Multiplication
+    if c.multiply(3, 7) == 21:
+        passed += 1; print("PASS: multiplication")
+    else: print("FAIL: multiplication")
+
+    # Test 4: Division
+    if c.divide(15, 3) == 5.0:
+        passed += 1; print("PASS: division")
+    else: print("FAIL: division")
+
+    # Test 5: Division by zero
+    try:
+        c.divide(1, 0)
+        print("FAIL: division by zero")
+    except ValueError:
+        passed += 1; print("PASS: division by zero")
+
+    print(f"\n{passed} passing out of {total}")
+    sys.exit(0 if passed == total else 1)
+prompt: |
+  Build a Calculator class in Python.
+
+  Requirements:
+  - Create a file called `calculator.py`
+  - Create a class called `Calculator` with methods:
+    - add(a, b) → returns a + b
+    - subtract(a, b) → returns a - b
+    - multiply(a, b) → returns a * b
+    - divide(a, b) → returns a / b (raise ValueError for division by zero)
+
+  A test file (test_calc.py) already exists and will test your calculator.

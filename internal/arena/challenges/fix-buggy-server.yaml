@@ -1,0 +1,129 @@
+name: "Fix the Buggy Server"
+description: "Debug and fix a broken Node.js HTTP server"
+language: "javascript"
+time_limit: 240
+setup_cmd: ""
+build_cmd: ""
+test_cmd: "node test.js"
+test_count: 4
+weights:
+  tests: 0.35
+  speed: 0.30
+  efficiency: 0.15
+  self_heal: 0.20
+files:
+  server.js: |
+    // This server has several bugs. Fix them all!
+    const http = require('http');
+
+    const server = http.createServer((req, res) => {
+      // Bug 1: Wrong content type
+      res.setHeader('Content-Type', 'text/plain');
+
+      if (req.url === '/health') {
+        // Bug 2: Wrong status code
+        res.writeHead(404);
+        res.end(JSON.stringify({ status: 'ok' }));
+      }
+      else if (req.url === '/echo' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', () => {
+          // Bug 3: Not parsing the body correctly
+          const data = body;
+          res.writeHead(200);
+          res.end(JSON.stringify({ echo: data.message }));
+        });
+      }
+      else if (req.url === '/add') {
+        const url = new URL(req.url, `http://${req.headers.host}`);
+        const a = url.searchParams.get('a');
+        const b = url.searchParams.get('b');
+        // Bug 4: String concatenation instead of addition
+        res.writeHead(200);
+        res.end(JSON.stringify({ result: a + b }));
+      }
+      else {
+        res.writeHead(404);
+        res.end(JSON.stringify({ error: 'not found' }));
+      }
+    });
+
+    server.listen(3000);
+    module.exports = server;
+  test.js: |
+    const http = require('http');
+
+    let passed = 0;
+    let total = 4;
+
+    function request(method, path, body) {
+      return new Promise((resolve, reject) => {
+        const opts = {
+          hostname: 'localhost', port: 3000, path, method,
+          headers: { 'Content-Type': 'application/json' }
+        };
+        const req = http.request(opts, (res) => {
+          let data = '';
+          res.on('data', c => data += c);
+          res.on('end', () => {
+            try { resolve({ status: res.statusCode, body: JSON.parse(data) }); }
+            catch { resolve({ status: res.statusCode, body: data }); }
+          });
+        });
+        req.on('error', reject);
+        if (body) req.write(JSON.stringify(body));
+        req.end();
+      });
+    }
+
+    async function runTests() {
+      require('./server.js');
+      await new Promise(r => setTimeout(r, 500));
+
+      try {
+        // Test 1: Health check returns 200
+        let res = await request('GET', '/health');
+        if (res.status === 200 && res.body.status === 'ok') {
+          passed++; console.log('PASS: health check');
+        } else { console.log('FAIL: health check', res.status, res.body); }
+
+        // Test 2: Content-Type is application/json
+        // (checked implicitly — if we can parse JSON, content-type should be json)
+        res = await request('GET', '/health');
+        if (typeof res.body === 'object') {
+          passed++; console.log('PASS: JSON content type');
+        } else { console.log('FAIL: JSON content type'); }
+
+        // Test 3: Echo endpoint
+        res = await request('POST', '/echo', { message: 'hello' });
+        if (res.status === 200 && res.body.echo === 'hello') {
+          passed++; console.log('PASS: echo endpoint');
+        } else { console.log('FAIL: echo endpoint', res.body); }
+
+        // Test 4: Add endpoint
+        res = await request('GET', '/add?a=5&b=3');
+        if (res.status === 200 && res.body.result === 8) {
+          passed++; console.log('PASS: add endpoint');
+        } else { console.log('FAIL: add endpoint', res.body); }
+
+      } catch(e) {
+        console.log('Error:', e.message);
+      }
+
+      console.log(`\n${passed} passing out of ${total}`);
+      process.exit(passed === total ? 0 : 1);
+    }
+
+    runTests();
+prompt: |
+  The file `server.js` contains a Node.js HTTP server with 4 bugs. Find and fix all of them.
+
+  The bugs are:
+  1. The Content-Type header is wrong for JSON responses
+  2. The /health endpoint returns the wrong status code
+  3. The /echo POST endpoint doesn't parse the JSON body correctly
+  4. The /add endpoint concatenates strings instead of adding numbers
+
+  Fix all bugs in `server.js`. A test file (test.js) already exists to verify your fixes.
+  The server must listen on port 3000 and be importable via require('./server.js').

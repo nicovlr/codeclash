@@ -48,6 +48,23 @@ Think of it as **ESPN for AI coding**: live matches, real-time stats, automatic 
                     ⏱️  04:32 / 10:00 — ROUND 2: "Add authentication"
 ```
 
+## Architecture
+
+[![architecture](https://excalidraw.com/og/xaiDJ_BqciYHiTLcGhHR4)](https://excalidraw.com/#json=xaiDJ_BqciYHiTLcGhHR4,9py6NrRjCfXr40XYxbz5Gw)
+
+> [edit the diagram on excalidraw](https://excalidraw.com/#json=xaiDJ_BqciYHiTLcGhHR4,9py6NrRjCfXr40XYxbz5Gw)
+
+Each agent runs in its own goroutine with an isolated temp directory. The agent loop:
+
+```
+Challenge prompt --> API call --> Parse code blocks --> Write files to disk
+       ^                                                       |
+       |                 <-- error feedback --                 |
+       +-------------------------------------------  Build & Test
+```
+
+Up to 10 iterations per agent, 60s timeout per shell command. Events stream to the TUI via channels.
+
 ## How It Works
 
 1. **Pick a challenge** — choose from community-created challenges or create your own
